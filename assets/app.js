@@ -298,6 +298,19 @@
   });
   /* forms */
   document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); f.hidden = true; const d = f.parentElement.querySelector('.done'); if (d) d.classList.add('on'); });
+  /* сертификаты: готовый баланс или своя сумма */
+  if (document.getElementById('ceForm')) {
+    const own = $('#ce-own'), sum = $('#ce-s'), out = $('#ceSum'), radios = $$('input[name="ce-sum"]');
+    const upd = () => {
+      const v = own.checked ? +sum.value : +radios.find(r => r.checked).value;
+      sum.required = own.checked; sum.min = own.checked ? 1000 : ''; // при готовом балансе своя сумма не мешает отправке
+      out.textContent = v > 0 ? v.toLocaleString('ru-RU') + '\u00a0₽' : 'впишите сумму';
+    };
+    const pickOwn = () => { own.checked = true; upd(); };
+    radios.forEach(r => r.addEventListener('change', () => { upd(); if (r === own && !own.matches(':focus-visible')) sum.focus(); }));
+    sum.addEventListener('pointerdown', pickOwn); sum.addEventListener('input', pickOwn); // не focus: Tab через поле не должен менять выбор
+    upd();
+  }
 
   /* routing */
   const pages = $$('section.page'), navLinks = $$('[data-nav]');
