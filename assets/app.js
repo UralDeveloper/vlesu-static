@@ -298,6 +298,16 @@
   });
   /* forms */
   document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); f.hidden = true; const d = f.parentElement.querySelector('.done'); if (d) d.classList.add('on'); });
+  /* плашка о cookies и персональных данных: показываем, пока не приняли */
+  let ckOk = false; try { ckOk = localStorage.getItem('les-cookies') === '1'; } catch (e) {}
+  if (!ckOk) {
+    const ck = document.createElement('section');
+    ck.className = 'ck'; ck.setAttribute('aria-label', 'Cookies и персональные данные');
+    ck.innerHTML = '<p>Сайт использует cookies и обрабатывает персональные данные, чтобы работать корректно и вести статистику посещений. Нажимая «Принять», вы соглашаетесь с <a href="privacy.html">политикой конфиденциальности</a>.</p><button class="btn btn-accent" type="button">Принять</button>';
+    ck.querySelector('button').addEventListener('click', () => { try { localStorage.setItem('les-cookies', '1'); } catch (e) {} ck.remove(); });
+    document.body.prepend(ck); // первым в документе — с клавиатуры доступна сразу
+  }
+
   /* ---------- Маска телефона: +7 (912) 345-67-89 ----------
      Первая 8 или 7 — код страны. Неполный номер не даёт отправить форму. Пропуск — data-native.
      Тот же код, что в WP-теме (assets/js/front.js). */
