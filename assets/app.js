@@ -298,6 +298,41 @@
   });
   /* forms */
   document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); f.hidden = true; const d = f.parentElement.querySelector('.done'); if (d) d.classList.add('on'); });
+  /* ---------- Маска телефона: +7 (912) 345-67-89 ----------
+     Первая 8 или 7 — код страны. Неполный номер не даёт отправить форму. Пропуск — data-native.
+     Тот же код, что в WP-теме (assets/js/front.js). */
+  const telNat = v => { let d = String(v).replace(/\D/g, ''); if (/^\s*\+/.test(v) ? d[0] === '7' : /^[78]/.test(d)) d = d.slice(1); return d.slice(0, 10); };
+  const telFmt = (d, keep) => !d ? (keep === '+' ? '+' : keep ? '+7 (' : '') : '+7 (' + d.slice(0, 3) + (d.length > 3 ? ') ' + d.slice(3, 6) : '') + (d.length > 6 ? '-' + d.slice(6, 8) : '') + (d.length > 8 ? '-' + d.slice(8, 10) : '');
+  const telPos = (s, n) => { if (!n) return Math.min(4, s.length); for (let i = 4, c = 0; i < s.length; i++) if (/\d/.test(s[i]) && ++c === n) return i + 1; return s.length; };
+  function telSet(inp, d, keep, caretN) {
+    const s = telFmt(d, keep); inp.value = s;
+    inp.setCustomValidity(d.length && d.length < 10 ? 'Введите номер полностью: +7 (XXX) XXX-XX-XX' : '');
+    if (caretN != null && document.activeElement === inp) { const p = telPos(s, caretN); inp.setSelectionRange(p, p); }
+  }
+  function telMask(inp) {
+    if (inp._tel || inp.classList.contains('sr-only') || inp.closest('[data-native]')) return;
+    inp._tel = true;
+    if (!inp.placeholder || inp.placeholder === '+7') inp.placeholder = '+7 (___) ___-__-__';
+    if (inp.value) telSet(inp, telNat(inp.value), false);
+    inp.addEventListener('input', () => {
+      const raw = inp.value, c = inp.selectionStart ?? raw.length;
+      telSet(inp, telNat(raw), /\d/.test(raw) || (raw.trim() === '+' && '+'), c >= raw.length ? 10 : telNat(raw.slice(0, c)).length);
+    });
+    inp.addEventListener('keydown', e => {
+      if (e.key !== 'Backspace' || inp.selectionStart !== inp.selectionEnd) return;
+      const s = inp.value, c = inp.selectionStart;
+      if (c > 4 && /\d/.test(s[c - 1])) return; // обычное удаление цифры — разберётся input
+      e.preventDefault();
+      const d = telNat(s), n = c > 4 ? telNat(s.slice(0, c)).length : 0;
+      if (!n) { if (!d) telSet(inp, '', false); return; }
+      telSet(inp, d.slice(0, n - 1) + d.slice(n), true, n - 1);
+    });
+    inp.addEventListener('blur', () => { if (!telNat(inp.value)) telSet(inp, '', false); });
+    const f = inp.form; if (f) f.addEventListener('reset', () => setTimeout(() => inp.setCustomValidity(''), 0));
+  }
+  const telScan = root => { if (!root.querySelectorAll) return; if (root.matches && root.matches('input[type=tel]')) telMask(root); root.querySelectorAll('input[type=tel]').forEach(telMask); };
+  telScan(document);
+  new MutationObserver(ms => ms.forEach(m => m.addedNodes.forEach(telScan))).observe(document.body, { childList: true, subtree: true }); // поля, которые рисует скрипт
   /* сертификаты: готовый баланс или своя сумма */
   if (document.getElementById('ceForm')) {
     const own = $('#ce-own'), sum = $('#ce-s'), out = $('#ceSum'), radios = $$('input[name="ce-sum"]');
